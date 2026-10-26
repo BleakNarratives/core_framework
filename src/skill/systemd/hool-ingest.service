@@ -1,0 +1,14 @@
+[Unit]
+Description=HOOL phase 1 - bounded log ingest onto the Whorl bus
+Documentation=file:%h/MIKEY_WILL_LIKEY.md
+After=default.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h
+# %h-relative on purpose: the roadmap forbids absolute /home/<user> paths.
+# hool_ingest.py puts the repo root on sys.path itself, so cwd does not matter.
+ExecStart=/usr/bin/python3 %h/src/skill/hool_ingest.py --once
+Nice=10
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,14 @@
+[Unit]
+Description=Run hool-ingest every 30 seconds
+
+[Timer]
+# OnBootSec gives the first run after boot; OnUnitActiveSec re-arms 30s after the
+# last activation. AccuracySec is tightened because the default (1 min) would
+# coalesce a 30s interval into an erratic cadence.
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=1s
+Unit=hool-ingest.service
+
+[Install]
+WantedBy=timers.target

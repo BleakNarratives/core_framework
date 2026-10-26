@@ -51,6 +51,30 @@ no writes to live databases. Use temp dirs, temp SQLite, mocks, local fixtures.
 Some suites skip rather than fail when their subject is absent, because parts of
 this workspace are untracked by design and simply do not exist in a clean clone.
 
+## HOOL ingest (phase 1)
+
+[`src/skill/hool_ingest.py`](src/skill/hool_ingest.py) tails log files by
+`os.stat` offset (inode + mtime; rotation and truncation restart at zero) and
+dispatches error/warning lines to the Whorl bus as `task.dispatch` for
+`hool-brain`. No watcher dependency, no network: with no `~/.whorl` it still
+reads and reports, it just does not deliver. Log text is untrusted input and is
+never executed; phase 3 must pass excerpts through `oracle.Oracle.audit_text`
+before they reach a prompt.
+
+```bash
+python3 src/skill/hool_ingest.py --once --no-deliver   # read only
+python3 src/skill/hool_ingest.py --once               # deliver to the bus
+python3 -m unittest tests.test_hool_ingest tests.test_append_sink
+```
+
+`src/skill/systemd/` holds the user units (a oneshot service driven by a 30-second
+timer). Install them with:
+
+```bash
+cp src/skill/systemd/hool-ingest.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now hool-ingest.timer
+```
+
 ## Tooling: Qwentag / DNA_TAG
 
 Provenance system for maintaining codebase integrity across the Whorl environment.

@@ -83,12 +83,14 @@ python3 src/skill/hool_brain.py --once             # record and ack
 Records land in `~/.whorl/hool/triage.jsonl`; quarantined excerpts land in
 `~/.whorl/hool/quarantine.jsonl`.
 
-`src/skill/systemd/` holds the user units (a oneshot service driven by a 30-second
-timer). Install them with:
+`src/skill/systemd/` holds the user units: a oneshot service per stage, each
+driven by a 30-second timer. The brain must keep pace with the poller — bus
+messages expire after 300s, and a drain that lags that window loses events.
 
 ```bash
-cp src/skill/systemd/hool-ingest.* ~/.config/systemd/user/
-systemctl --user daemon-reload && systemctl --user enable --now hool-ingest.timer
+cp src/skill/systemd/hool-*.service src/skill/systemd/hool-*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now hool-ingest.timer hool-brain.timer
 ```
 
 ## Tooling: Qwentag / DNA_TAG

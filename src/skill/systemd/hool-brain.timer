@@ -1,0 +1,13 @@
+[Unit]
+Description=Run hool-brain every 30 seconds
+
+[Timer]
+# Bus messages expire after 300s (task.dispatch default TTL). A 30s drain keeps
+# the inbox well inside that window; the earlier gap let events expire unread.
+OnBootSec=45s
+OnUnitActiveSec=30s
+AccuracySec=1s
+Unit=hool-brain.service
+
+[Install]
+WantedBy=timers.target

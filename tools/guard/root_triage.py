@@ -21,7 +21,7 @@ import re
 import subprocess
 from pathlib import Path
 
-DISPOSITIONS = ("SHIP", "LOCAL-CONFIG", "PROTECT", "ARCHIVE-CANDIDATE", "REVIEW")
+DISPOSITIONS = ("SHIP", "LOCAL-CONFIG", "PROTECT", "AGENT-SINK", "ARCHIVE-CANDIDATE", "REVIEW")
 
 # Matched as whole tokens (split on non-alphanumerics), so "mikey_bench"
 # tokenizes to {mikey, bench} and does not match "key". Listing the varied
@@ -45,6 +45,11 @@ ARCHIVE_NAME_HINTS = (
     "roadmap", "next_steps", "last_session", "scratch",
 )
 KEEP_EXTS = {".sh", ".py", ".toml", ".yaml", ".yml", ".json"}
+# Append-only agent intake artifacts. These are deliberate and long-lived, not
+# junk and not source: the sink is appended to, the roadmap is edited in place.
+# Matched by exact lowercased filename so a similar-looking note is not silently
+# exempted from the generic rules below.
+AGENT_SINK_FILES = {"shit_talkin.md", "mikey_will_likey.md"}
 
 
 def tracked_root_files() -> set[str]:
@@ -68,6 +73,8 @@ def classify(name: str, tracked: bool) -> tuple[str, str]:
         return "PROTECT", "secret-shaped name — do not move/copy/paste; verify & rotate"
     if name.startswith("."):
         return "LOCAL-CONFIG", "dotfile: shell/tool config or state"
+    if name.lower() in AGENT_SINK_FILES:
+        return "AGENT-SINK", "append-only agent sink — keep in place; append, never rewrite"
     ext = Path(name).suffix.lower()
     low = name.lower()
     if " (1)" in low or ext in ARCHIVE_EXTS:
@@ -114,6 +121,7 @@ def main() -> int:
         "SHIP": "tracked in git — canonical",
         "LOCAL-CONFIG": "dotfiles / local state — leave in place",
         "PROTECT": "secret-shaped — handle separately, never commit",
+        "AGENT-SINK": "append-only agent intake — keep, append only, never rewrite",
         "ARCHIVE-CANDIDATE": "generated, duplicate, or dated evidence",
         "REVIEW": "needs a human decision",
     }

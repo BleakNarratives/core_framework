@@ -40,7 +40,6 @@ RESOURCE_CATALOG = {
     "vertical-ai": {"name": "Vertical AI", "lane": "OUTREACH", "status": "Prototype · locked", "path": "vertical_ai/manifest.json", "source": PROJECT_ROOT / "vertical_ai" / "manifest.json", "mode": "catalog only; scrape and SMTP disabled", "summary": "The actual manifest marks review scraping and email delivery as live network/SMTP entrypoints. This console makes neither action callable; it links the source/provenance boundary.", "read_only": True, "connected": False},
     "askhole": {"name": "AskHole", "lane": "ECONOMICS", "status": "Local scenario tool", "path": "integrations/economics.json ← AskHole v3", "source": ASKHOLE_ROOT / "README.md", "mode": "offline scenario math; imported estimates unverified", "summary": "Use the local AskHole economics table to explore a transparent, user-entered scenario. Legacy estimates are context—not verified current market data or a business-specific prediction.", "read_only": True, "connected": True},
     "vertical-engine": {"name": "Vertical AI Engine · Veritas", "lane": "ARCHIVE", "status": "Legacy archive", "path": "vertical_ai_engine/manifest.json", "source": PROJECT_ROOT / "vertical_ai_engine" / "manifest.json", "mode": "catalog only; optional Gemini/document tools not invoked", "summary": "The manifest labels this a legacy prototype with optional service dependencies. It stays an archive wormhole; no document, FOIA, profiling, or Gemini operation is run here.", "read_only": True, "connected": False},
-}
     "whorl-refinery": {
         "name": "Whorl Refinery · Ollama",
         "lane": "REFINE",
@@ -52,6 +51,7 @@ RESOURCE_CATALOG = {
         "read_only": False,
         "connected": False,
     },
+}
 RESOURCE_SOURCE_PATHS = {
     "berd": workbench.PROJECT_DIR / "berd" / "README.md",
     "meboard": PROJECT_ROOT / "RootBase" / "Meboard" / "src" / "components" / "RingSwitcher.tsx",

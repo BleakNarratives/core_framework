@@ -271,3 +271,22 @@ trace() {
 
 # Launch Gemma model via Ollama
 alias gemma='pgrep ollama > /dev/null || (ollama serve & sleep 5); ollama run hf.co/unsloth/gemma-3-4b-it-unsloth-bnb-4bit:Q4_K_XL'
+alias vibe=/home/bleaknarratives/.local/bin/vibe
+alias launcher='python3 ~/hub_launcher.py'
+alias dnatag='python3 ~/dna_tag.py'
+
+# Berd desktop app (Berdical project creation still requires an active Berd session)
+alias berd='"$HOME/Applications/Berd-0.6.4.AppImage"'
+
+# === lob (added by install-lob 2026-10-17) ===
+case ":$PATH:" in *":$HOME/bin:"*) ;; *) PATH="$HOME/bin:$PATH";; esac
+export PATH
+
+# Turd Merger: search existing local code and make a readable evidence report.
+alias turd-scout='python3 "$HOME/turd_merger_scout.py"'
+alias turd-report='cat "$HOME/turd-merger-capture/MATCHES.txt"'
+alias grimoire='python3 "$HOME/turd-merger-tools/grimoire_tui.py"'
+
+# === lob (lob-setup 2026-10-17) ===
+case ":$PATH:" in *":$HOME/bin:"*) ;; *) PATH="$HOME/bin:$PATH";; esac
+export PATH

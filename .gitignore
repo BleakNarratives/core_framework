@@ -38,7 +38,13 @@
 # the `/**` below.
 !/cascade-arbitration
 !/cascade-arbitration/**
+
+# — live, stdlib-only overlap workbench —
+!/NO_FAKE_WORKBENCH
+!/NO_FAKE_WORKBENCH/**
+
 !/BUNNYSPACE.md
+!/hub_launcher.py
 !/.gitignore
 !/publish.sh
 !/package.json

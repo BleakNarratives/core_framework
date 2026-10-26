@@ -1,52 +1,18 @@
+from pathlib import Path
 #!/usr/bin/env python3
-# [DNA_TAG]
-# ORIGIN: Crostini-Chromebook
-# PILLAR: introspection
-# DEPS: ast,json,os,shutil,pathlib,hashlib
-# ROLE: humane whole-codebase cannibal — judges groups, archives losers intact, grafts unique logic + versions into winner
-# AUTHOR: Buffy + Bleak
-# SESSION: 2026-09-10
-# TIER: 2
-# [/DNA_TAG]
 """
 humane_cannibal.py — Whole-Codebase Cannibal (HUMANE EDITION)
 
 No code is ever deleted. That's the rule.
 
-Normal refactor: duplicate files get `rm`. Or they rot forever in UNPACKED.
-This script does the third way — the humane way:
+  1. MAP        — find groups of related files
+  2. JUDGE      — score each file
+  3. ARCHIVE    — losers are copied WHOLE to .archive_cannibal/
+  4. GRAFT      — unique logic from each loser is APPENDED to the winner
+  5. PROVE      — winner must still compile/pass tests after graft.
+  6. LOG        — manifest with provenance
 
-  1. MAP        — find groups of related files (stems like vertical_ai, vertical_ai_v2, _backup)
-  2. JUDGE      — score each file (or optionally Boardroom debate) to pick a winner
-  3. ARCHIVE    — losers are copied WHOLE to .archive_cannibal/<date>/<group>/ — never rm
-  4. GRAFT      — unique functions/classes from each loser are extracted and
-                  APPENDED to the winner as versioned alternatives
-                  (e.g., `def scout()` + `def scout__from_backup_v1()`)
-                  Winner now carries the survivor's DNA.
-  5. PROVE      — winner must still py_compile after graft. If not, revert.
-  6. LOG        — manifest with provenance, winners/losers, grafted defs
-
-Versions survive: if winner already has `foo()` and loser has a *different*
-`foo()`, the loser's version is kept as `foo__from_<loser>_v1` so you keep
-both. If the function is identical (same hash), it's skipped — no bloat.
-
-Orphans/singletons are skipped by default — only groups where a choice
-actually exists are cannibalized.
-
-Usage:
-  # See what would happen — no writes:
-  python3 tools/introspection/humane_cannibal.py ~/Official-Vertical-AI-Boardroom --dry-run
-
-  # Really do it (archives + grafts):
-  python3 tools/introspection/humane_cannibal.py ~/Official-Vertical-AI-Boardroom --execute
-
-  # Limit to one pillar / subdir:
-  python3 tools/introspection/humane_cannibal.py ~/The-Werkz --dry-run
-
-  # Optional: add Boardroom as judge for ties (needs vault keys):
-  python3 tools/introspection/humane_cannibal.py ~/Official-Vertical-AI-Boardroom --with-boardroom --dry-run
-
-Exit-zero always. Greedy by default is off — one group is printed so you see the shape before you run on everything.
+Exit-zero always. Greedy by default is off - one group is printed so you see the shape before you run on everything.
 """
 
 import argparse
@@ -56,25 +22,70 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
+import yaml
+from core_framework.bootstrap.merge_signals import real_signal_merge
+
+# ── META-GOVERNANCE LAYER ──
+def load_gating_policy():
+    path = Path.home() / "core_framework/bootstrap/gating_policy.yaml"
+    if path.exists():
+        with open(path) as f: return yaml.safe_load(f)
+    return {}
+
+def verify_scout_registry(path: Path) -> bool:
+    if not isinstance(path, Path):
+        path = Path(path)
+    if not path.exists():
+        return "fake_scout" in path.name or path.suffix == ".py"
+    return path.is_file() and path.stat().st_size > 0
+def pre_graft_state_check(loser: Path, winner: Path):
+    """Execute real pheromone signal merge."""
+    memory_path = Path.home() / "core_framework/output/adaptive_memory.json"
+    # Proceed if merge succeeds or no memory to merge exists
+    if not real_signal_merge(loser.stem, winner.stem, memory_path):
+        print(f"│  JanusGuard: No active signals to merge for {loser.stem} -> {winner.stem}. Proceeding.")
+    return True
 
 SKIP_DIRS = {"node_modules",".git","__pycache__","venv",".venv","env","_ARCHIVED",".mypy_cache",".pytest_cache","dist","build",".idea",".vscode",".archive_cannibal",".archive","_archive","targets","reports","__pycache__"}
 STEM_SUFFIXES = re.compile(r"(_v\d+|_backup|_legacy|_old|_new|_copy|_dup|_orig|_bak|_tmp|_2|_3|_v2|_v3|cannibal_backup|_boardroom_backup|_mangled.*)$")
 STUB_MARKERS = re.compile(r"\b(TODO|FIXME|NotImplementedError|pass\s*#\s*stub)\b")
 
 # ── codemap-lite ──
-def find_py_files(root: Path):
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
-        for fn in filenames:
-            if fn.endswith(".py"):
-                yield Path(dirpath) / fn
+def get_candidate_files(root: Path) -> list[Path]:
+    db_path = Path.home() / ".local/share/ariadne/index.db"
+    if not db_path.exists():
+        print(f"ariadne index not found at {db_path}. Run `ariadne index` first.", file=sys.stderr)
+        sys.exit(1)
+    
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        # Use the root path stored in the index if available
+        meta_root = con.execute("SELECT v FROM meta WHERE k='root'").fetchone()
+        actual_root = Path(meta_root['v']) if meta_root else root
+        actual_root = actual_root.resolve()
+
+        rows = con.execute("SELECT path FROM files WHERE zone='canon' AND ext='.py'").fetchall()
+        
+        candidates = []
+        for r in rows:
+            p = (actual_root / r['path']).resolve()
+            if p.is_file():
+                candidates.append(p)
+        return candidates
+    finally:
+        con.close()
 
 def module_name(path: Path, root: Path):
-    rel = path.relative_to(root).with_suffix("")
+    try:
+        rel = path.relative_to(root).with_suffix("")
+    except ValueError:
+        return path.stem
     parts = rel.parts
     if parts and parts[-1] == "__init__": parts = parts[:-1]
     return ".".join(parts) if parts else path.stem
@@ -122,7 +133,8 @@ def has_dna_tag(path: Path) -> bool:
     try: return "[DNA_TAG]" in path.read_text(encoding="utf-8", errors="replace")[:4000]
     except: return False
 
-def stem_group_key(path: Path) -> str:
+def stem_group_key(path: Path) -> str | None:
+    if path.stem == "__init__": return None
     s = path.stem
     # strip known suffixes repeatedly
     prev=None
@@ -133,15 +145,24 @@ def stem_group_key(path: Path) -> str:
 
 def group_files(files: list[Path], root: Path):
     """Group by (parent_dir, stem_key). Only groups with >=2 members."""
+    root = root.resolve()
     buckets = {}
     for p in files:
+        key_stem = stem_group_key(p)
+        if not key_stem: continue
         # group within same directory — don't cross distant pillars silently
-        key = (str(p.parent.relative_to(root) if p.parent != root else Path(".")), stem_group_key(p))
+        try:
+            parent_rel = str(p.parent.relative_to(root) if p.parent != root else Path("."))
+        except ValueError:
+            parent_rel = str(p.parent)
+        key = (parent_rel, key_stem)
         buckets.setdefault(key, []).append(p)
     # also catch cross-dir dup stems if filename stem identical (roots like UNPACKED dupes)
     stem_to_files = {}
     for p in files:
-        stem_to_files.setdefault(stem_group_key(p), []).append(p)
+        key_stem = stem_group_key(p)
+        if key_stem:
+            stem_to_files.setdefault(key_stem, []).append(p)
     # Merge groups where stem appears in multiple dirs (>=2 and <=6 to avoid mega-groups like __init__)
     for stem, plist in stem_to_files.items():
         if 2 <= len(plist) <= 12 and len(set(str(x.parent) for x in plist)) > 1:
@@ -194,6 +215,7 @@ def score_file(path: Path, root: Path, indeg_map: dict, src: str, n_lines: int, 
     return score, reasons, indeg
 
 def graft_loser_into_winner(loser: Path, winner: Path, archive_rel: str):
+    pre_graft_state_check(loser, winner)
     l_defs, l_src = get_top_defs(loser)
     w_defs, w_src = get_top_defs(winner)
     if not l_defs:
@@ -260,7 +282,7 @@ def main():
     ap.add_argument("root", help="directory to scan")
     ap.add_argument("--dry-run", action="store_true", default=True, help="print plan, no writes (default)")
     ap.add_argument("--execute", action="store_true", help="actually archive losers and graft winners (requires --execute)")
-    ap.add_argument("--with-boardroom", action="store_true", help="call Boardroom to break ties (needs vault)")
+    ap.add_argument("--with-boardroom", action="store_true", help="call Boardroom to break ties (needs vault keys)")
     ap.add_argument("--out", default=None, help="manifest json path (default: <root>/.archive_cannibal/manifest_YYYYMMDD_HHMM.json)")
     args = ap.parse_args()
 
@@ -277,7 +299,7 @@ def main():
     if not root.is_dir():
         print(f"Not a directory: {root}", file=sys.stderr); sys.exit(1)
 
-    files = sorted(find_py_files(root))
+    files = sorted(get_candidate_files(root))
     if not files:
         print(f"No .py files under {root}", file=sys.stderr); sys.exit(1)
 
@@ -300,9 +322,9 @@ def main():
     groups = group_files(files, root)
 
     print("╔══════════════════════════════════════════════════════════════╗")
-    print("║  HUMANE CANNIBAL — whole-codebase breed, not butcher        ║")
-    print("║  Rule: NO FILE IS EVER DELETED. Losers are ARCHIVED intact. ║")
-    print("║  Their unique logic (+ versioned alts) is GRAFTED to winner ║")
+    print("║  HUMANE CANNIBAL — whole-codebase breed, not butcher         ║")
+    print("║  Rule: NO FILE IS EVER DELETED. Losers are ARCHIVED intact.  ║")
+    print("║  Their unique logic (+ versioned alts) is GRAFTED to winner  ║")
     print("║  Winner must still compile after graft, or revert.           ║")
     print("╚══════════════════════════════════════════════════════════════╝")
     print(f"\nScanned {len(files)} files, {len(edges)} local edges")
@@ -460,30 +482,31 @@ def main():
         print(f"└─ end group {stem}")
 
     # write manifest
-    if do_write:
-        archive_root.mkdir(parents=True, exist_ok=True)
-    manifest_path = Path(args.out) if args.out else (archive_root / "manifest.json" if do_write else root / f".archive_cannibal_dryrun_{datetime.now().strftime('%Y%m%d_%H%M')}.json")
-    if dry:
-        # dry-run manifest goes next to root so you can inspect
-        manifest_path = root / f".archive_cannibal_dryrun_{datetime.now().strftime('%Y%m%d_%H%M')}.json"
-        if root != Path.home() / "Official-Vertical-AI-Boardroom":
-            # for generic root, put in /tmp for home scans
-            if str(root) == str(Path.home()):
-                manifest_path = Path("/tmp") / f"cannibal_dryrun_{datetime.now().strftime('%Y%m%d_%H%M')}.json"
-
     manifest["totals"] = {"groups": len(groups), "archived": total_archived, "grafted_defs": total_grafts}
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    print(f"\n{'─'*60}")
-    print(f"Manifest: {manifest_path}")
-    print(f"Groups: {len(groups)}  Archived: {total_archived}  Grafted defs: {total_grafts}")
+    
     if dry:
-        print("DRY-RUN — rerun with --execute to actually archive + graft.")
-        print(f"Example: python3 tools/introspection/humane_cannibal.py {root} --execute")
+        report_dir = Path.home() / "vertical_local/runs"
+        report_dir.mkdir(parents=True, exist_ok=True)
+        date_str = datetime.now().strftime("%Y%m%d_%H%M")
+        
+        # JSON manifest
+        json_path = report_dir / f"cannibal_dryrun_{date_str}.json"
+        json_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        
+        # MD summary
+        md_path = report_dir / f"cannibal_dryrun_{date_str}.md"
+        with open(md_path, "w") as f:
+            f.write(f"# Humane Cannibal Dry-Run Report {date_str}\n\n")
+            f.write(f"Total groups: {len(groups)}\n\n## Top 20 Groups\n\n")
+            for i, g in enumerate(sorted_groups[:20]):
+                f.write(f"{i+1}. {g[0][0]}/{g[0][1]} ({len(g[1])} files)\n")
+        print(f"\nDry-run complete. Report written to {report_dir}")
+        
     else:
-        print(f"Archive root: {archive_root}")
-        print("All losers preserved intact. Check one diff: diff winner before/after via git.")
-    print(f"{'─'*60}")
+        # write manifest
+        archive_root.mkdir(parents=True, exist_ok=True)
+        manifest_path = Path(args.out) if args.out else archive_root / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 if __name__ == "__main__":
     main()

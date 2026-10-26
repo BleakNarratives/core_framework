@@ -67,6 +67,22 @@ python3 src/skill/hool_ingest.py --once               # deliver to the bus
 python3 -m unittest tests.test_hool_ingest tests.test_append_sink
 ```
 
+[`src/skill/hool_brain.py`](src/skill/hool_brain.py) is phase 3: it drains
+`hool-brain`'s bus inbox, runs every excerpt through `oracle.Oracle.audit_text`
+**before** storing it, maps the event's path to its enclosing git work tree and
+branch, and writes a triage record. Blocked excerpts go to the quarantine log and
+nothing consumes that file as approved context. Events outside any repo are
+recorded as `unreconciled` rather than assigned a guessed target. It does not
+patch, commit, or open PRs — that is phase 4 and needs a Governor grant.
+
+```bash
+python3 src/skill/hool_brain.py --once --dry-run   # classify only
+python3 src/skill/hool_brain.py --once             # record and ack
+```
+
+Records land in `~/.whorl/hool/triage.jsonl`; quarantined excerpts land in
+`~/.whorl/hool/quarantine.jsonl`.
+
 `src/skill/systemd/` holds the user units (a oneshot service driven by a 30-second
 timer). Install them with:
 

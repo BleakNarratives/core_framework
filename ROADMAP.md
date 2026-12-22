@@ -10,7 +10,7 @@
 
 - **Backend Broadcast Verified (`PASS`):** `Code-City-Apocalypse/backend/server.py` correctly parses incoming `market_twin` payloads, unwraps `scene = data.get('data')`, and broadcasts spatial parameters to port 8765 without double-wrapping. Mock WebSocket unit test: `messages_sent=1`, `first_type=market_twin`, `PASS`.
 - **Autonomous Scout Vehicle:** `core_framework/bin/scout_vehicle.py` executes patrol passes, scores findings via `ScoutLeaderboard`, and outputs valid 3D scene geometry through `MarketTwinTranslator.to_ws_payload()`.
-- **Persistent Agent Skill:** `axescout-market-twin.skill` installed at `/home/bleaknarratives/axescout-market-twin.skill` (binary package).
+- **Persistent Agent Skill:** `axescout-market-twin.skill` installed at `~/axescout-market-twin.skill` (binary package).
 - **Component Layout:** `core_framework/` contains no symlinks and no duplicated canonical source. All launchers are thin `runpy` pointers into existing trees:
   - `launchers/code_city.py` → `Code-City-Apocalypse/code_city_apocalypse.py`
   - `launchers/modmind.py` → `Code-City-Apocalypse/Code_City_Unified/modmind_unified/src/modmind_architect.py`
@@ -24,9 +24,9 @@
 - Configure non-blocking launcher scripts for `server.py` so agents running in CLI sandboxes do not hang waiting for open stdout/stderr file descriptors.
 - Standardize virtual environment imports (`.venv`) across all executable tools in `core_framework/launchers/` and `core_framework/bin/`.
 - Preferred venv paths on this workspace:
-  - `/home/bleaknarratives/passive_income_swarm-env/`
-  - `/home/bleaknarratives/Skin-Deep/.venv/`
-  - `/home/bleaknarratives/The-Werkz/EquiNex-Universal-Dashboard/.venv/`
+  - `~/passive_income_swarm-env/`
+  - `~/Skin-Deep/.venv/`
+  - `~/The-Werkz/EquiNex-Universal-Dashboard/.venv/`
 
 ### 2. Asymmetric Medium-Agnostic Scoring Engine (`ScoutLeaderboard` Upgrade)
 File: `core_framework/bin/scout_vehicle.py`
@@ -52,8 +52,8 @@ Decouple `ScoutVehicle` output into dual streams:
 - **CSV / JSON Alpha Streams** — distress intelligence export for PE / CISO buyers.
 
 Suggested export paths:
-- `/home/bleaknarratives/core_framework/output/market_twin.json`
-- `/home/bleaknarratives/core_framework/output/alpha_stream.csv`
+- `~/core_framework/output/market_twin.json`
+- `~/core_framework/output/alpha_stream.csv`
 
 ## Next Steps for Freebuff Agent (completed 2026-10-02)
 1. ~~Task 1 (daemon hardening)~~ — **DONE.** `unified.py` gained `--detach`

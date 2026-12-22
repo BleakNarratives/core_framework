@@ -3,7 +3,7 @@
 
 > **Final authority:** Kilo makes the final call on this plan. Adjust if you see a better split.
 > **Do not edit:** `core_framework/adapters/live_sources.py` or `core_framework/bin/scout_vehicle.py`
-> **Working directory:** `/home/bleaknarratives`
+> **Working directory:** `~`
 > **Branch:** `main` (home repo) / `main` (core_framework nested repo)
 
 ---
@@ -135,7 +135,7 @@ Answer these questions in your summary:
 ## Baseline Test Command
 
 ```bash
-cd /home/bleaknarratives/core_framework
+cd ~/core_framework
 python3 -m pytest tests/test_scoring_engine.py tests/test_ingest_adapter.py tests/test_adaptive_memory.py -q
 ```
 
